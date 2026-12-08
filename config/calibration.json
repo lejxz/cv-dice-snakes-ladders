@@ -1,0 +1,18 @@
+{
+  "source": "http://192.168.1.4:4747/video",
+  "preferred_width": 1920,
+  "preferred_height": 1080,
+  "fallback_width": 1280,
+  "fallback_height": 720,
+  "target_fps": 30,
+  "lock_camera": true,
+  "detection_scale": 0.5,
+  "backend": "auto",
+  "fourcc": null,
+  "roi": {
+    "x": 272,
+    "y": 186,
+    "width": 727,
+    "height": 527
+  }
+}

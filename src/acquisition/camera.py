@@ -14,6 +14,22 @@ import numpy as np
 from src.config import AppConfig
 
 
+def _is_stream_url(src: str) -> bool:
+    """Return True if src is a network video stream URL (e.g. DroidCam HTTP/RTSP)."""
+    lowered = src.strip().lower()
+    return lowered.startswith(("http://", "https://", "rtsp://", "rtmp://"))
+
+
+def _resolve_backend(backend: str) -> int:
+    """Map a backend name ('auto', 'msmf', 'dshow') to an OpenCV capture API flag."""
+    key = (backend or "auto").strip().lower()
+    if key == "dshow":
+        return cv2.CAP_DSHOW
+    if key == "msmf":
+        return cv2.CAP_MSMF
+    return cv2.CAP_ANY
+
+
 def make_synthetic_frame(frame_idx: int, width: int = 1280, height: int = 720, fps: int = 30) -> np.ndarray:
     """Create a synthetic dark-surface frame with a settling white 16 mm die."""
     frame = np.full((height, width, 3), 28, dtype=np.uint8)
@@ -42,6 +58,7 @@ class VideoStream:
         self._cap: Optional[cv2.VideoCapture] = None
         self._is_synthetic: bool = False
         self._is_file: bool = False
+        self._is_stream: bool = False
         self._timestamps: deque[float] = deque(maxlen=30)
 
     def open(self) -> "VideoStream":
@@ -56,6 +73,15 @@ class VideoStream:
             self.lock_status = {"auto_exposure": 0.0, "autofocus": 0.0, "auto_wb": 0.0}
             return self
 
+        if isinstance(src, str) and _is_stream_url(src):
+            self._is_stream = True
+            self._cap = cv2.VideoCapture(src)
+            if not self._cap.isOpened():
+                raise RuntimeError(f"Failed to open stream URL: {src}")
+            self.width = int(self._cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            self.height = int(self._cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            return self
+
         if isinstance(src, str):
             if not Path(src).exists():
                 raise FileNotFoundError(f"Video file not found: {src}")
@@ -68,9 +94,13 @@ class VideoStream:
             return self
 
         # Live camera device
-        self._cap = cv2.VideoCapture(src)
+        api_pref = _resolve_backend(self.config.backend)
+        self._cap = cv2.VideoCapture(src, api_pref)
         if not self._cap.isOpened():
-            raise RuntimeError(f"Failed to open camera device {src}")
+            raise RuntimeError(f"Failed to open camera device {src} (backend={self.config.backend})")
+
+        if self.config.fourcc and len(self.config.fourcc) == 4:
+            self._cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*self.config.fourcc))
 
         self._cap.set(cv2.CAP_PROP_FPS, float(self.config.target_fps))
         self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, float(self.config.preferred_width))
@@ -91,7 +121,7 @@ class VideoStream:
 
     def lock_camera_controls(self) -> Dict[str, Optional[float]]:
         """Lock auto-exposure, autofocus, and auto white balance on live cameras."""
-        if self._cap is None or self._is_file or self._is_synthetic:
+        if self._cap is None or self._is_file or self._is_synthetic or self._is_stream:
             return self.lock_status
 
         self._cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 1)  # manual mode (V4L2)

@@ -27,6 +27,8 @@ PLAYER_COLORS: Tuple[Tuple[int, int, int], ...] = (
     (242, 180, 50),   # Amber
 )
 
+PLAYER_COLOR_NAMES: Tuple[str, ...] = ("Blue", "Red", "Green", "Amber")
+
 
 @dataclass
 class FrameContext:
@@ -259,7 +261,13 @@ def draw_board_panel(surface, game: SnakesAndLaddersGame, rect) -> None:
         pygame.draw.circle(surface, (20, 20, 20), (cx + dx, cy + dy), radius, 2)
 
     info_y = oy + board_size + 14
-    turn_msg = f"Winner: Player {game.winner + 1}!" if game.winner is not None else f"Turn: Player {game.current_player + 1}"
+    active_idx = game.winner if game.winner is not None else game.current_player
+    active_color_name = PLAYER_COLOR_NAMES[active_idx % len(PLAYER_COLOR_NAMES)]
+    turn_msg = (
+        f"Winner: Player {game.winner + 1} ({active_color_name})!"
+        if game.winner is not None
+        else f"Turn: Player {game.current_player + 1} ({active_color_name})"
+    )
     surface.blit(font_ui.render(turn_msg, True, (240, 240, 240)), (ox, info_y))
 
     recent = game.history[-3:]

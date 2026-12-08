@@ -66,7 +66,7 @@ def detect_die(
     max_area_roi: float = 40000.0,
     min_aspect_ratio: float = 0.75,
     min_rectangularity: float = 0.78,
-    use_adaptive: bool = False,
+    use_adaptive: bool = True,
     face_size: int = 120,
     margin_ratio: float = 0.08,
 ) -> Optional[DieDetection]:

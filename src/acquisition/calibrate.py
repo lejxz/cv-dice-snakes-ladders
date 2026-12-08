@@ -111,10 +111,16 @@ def run_calibration(
     record: bool = False,
     output_dir: Path = Path("data/recordings"),
     gt_csv: Path = Path("data/ground_truth.csv"),
+    backend: Optional[str] = None,
+    fourcc: Optional[str] = None,
 ) -> int:
     cfg = load_config(config_path)
     if source is not None:
         cfg.source = int(source) if source.isdigit() else source
+    if backend is not None:
+        cfg.backend = backend
+    if fourcc is not None:
+        cfg.fourcc = fourcc
 
     selector = _ROISelector(cfg.roi)
     recorder = VideoRecorder(output_dir=output_dir, fps=cfg.target_fps)
@@ -128,6 +134,7 @@ def run_calibration(
 
     processed = 0
     last_fps = 0.0
+    warned_blank = False
     try:
         with VideoStream(cfg) as stream:
             selector.roi = selector.roi.clamp(stream.width, stream.height)
@@ -146,6 +153,14 @@ def run_calibration(
                     break
                 frame, last_fps = item
                 processed += 1
+
+                if not warned_blank and processed <= 5 and float(frame.std()) < 1.0:
+                    warned_blank = True
+                    print(
+                        "[Warning] Camera is returning blank/solid frames (e.g. green screen). "
+                        "If using DroidCam, verify Virtual Camera is ON, try '--fourcc MJPG', "
+                        "or use '--source http://<PHONE_IP>:4747/video'."
+                    )
 
                 if recorder.is_recording:
                     recorder.write(frame)
@@ -213,13 +228,15 @@ def run_calibration(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Step 1: Video Acquisition & Play-Area ROI Calibration")
-    parser.add_argument("--source", type=str, default=None, help="Camera index (e.g. 0), video path, or 'synthetic'")
+    parser.add_argument("--source", type=str, default=None, help="Camera index (e.g. 0), video path, stream URL, or 'synthetic'")
     parser.add_argument("--config", type=Path, default=DEFAULT_CALIBRATION_PATH, help="Calibration JSON path")
     parser.add_argument("--headless", action="store_true", help="Run without GUI window")
     parser.add_argument("--frames", type=int, default=60, help="Frames to process in headless mode")
     parser.add_argument("--record", action="store_true", help="Record raw frames to .mp4")
     parser.add_argument("--output-dir", type=Path, default=Path("data/recordings"), help="Directory for recordings")
     parser.add_argument("--gt-csv", type=Path, default=Path("data/ground_truth.csv"), help="CSV path for ground-truth rolls")
+    parser.add_argument("--backend", type=str, default=None, choices=["auto", "msmf", "dshow"], help="OpenCV capture backend for live cameras")
+    parser.add_argument("--fourcc", type=str, default=None, help="4-char camera pixel format (e.g. MJPG)")
     args = parser.parse_args()
     return run_calibration(
         source=args.source,
@@ -229,6 +246,8 @@ def main() -> int:
         record=args.record,
         output_dir=args.output_dir,
         gt_csv=args.gt_csv,
+        backend=args.backend,
+        fourcc=args.fourcc,
     )
 
 

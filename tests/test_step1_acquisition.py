@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import csv
+import json
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pytest
 
-from src.acquisition.camera import VideoStream
+from src.acquisition.camera import VideoStream, _is_stream_url
 from src.acquisition.recorder import GroundTruthLogger, VideoRecorder
 from src.config import AppConfig, ROIConfig, load_config, save_config
 
@@ -124,3 +127,44 @@ def test_ground_truth_logger_and_undo(tmp_path: Path) -> None:
         ("roll_01.mp4", "1", "4"),
         ("roll_01.mp4", "2", "6"),
     ]
+
+
+def test_stream_url_detection_and_missing_file() -> None:
+    assert _is_stream_url("http://192.168.1.50:4747/video") is True
+    assert _is_stream_url("https://example.com/stream") is True
+    assert _is_stream_url("rtsp://127.0.0.1:8554/live") is True
+    assert _is_stream_url("data/recordings/clip.mp4") is False
+
+    with pytest.raises(FileNotFoundError):
+        VideoStream(AppConfig(source="nonexistent_local_clip.mp4")).open()
+
+
+def test_video_stream_opens_http_url() -> None:
+    fake_cap = MagicMock()
+    fake_cap.isOpened.return_value = True
+    fake_cap.get.side_effect = [1280, 720]
+    fake_cap.read.return_value = (True, np.zeros((720, 1280, 3), dtype=np.uint8))
+
+    with patch("src.acquisition.camera.cv2.VideoCapture", return_value=fake_cap) as mock_vc:
+        with VideoStream(AppConfig(source="http://127.0.0.1:4747/video")) as stream:
+            assert (stream.width, stream.height) == (1280, 720)
+            item = stream.read()
+            assert item is not None
+            frame, _ = item
+            assert frame.shape == (720, 1280, 3)
+            assert stream.lock_camera_controls() == {}
+
+    mock_vc.assert_called_once_with("http://127.0.0.1:4747/video")
+
+
+def test_config_loads_legacy_json_without_backend_or_fourcc(tmp_path: Path) -> None:
+    cfg_path = tmp_path / "legacy_calibration.json"
+    cfg_path.write_text(
+        json.dumps({"source": 1, "roi": {"x": 10, "y": 20, "width": 300, "height": 200}}),
+        encoding="utf-8",
+    )
+    loaded = load_config(cfg_path)
+    assert loaded.source == 1
+    assert loaded.backend == "auto"
+    assert loaded.fourcc is None
+    assert loaded.roi == ROIConfig(x=10, y=20, width=300, height=200)

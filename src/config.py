@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Union
+from typing import Optional, Union
 
 import numpy as np
 
@@ -51,6 +51,8 @@ class AppConfig:
     target_fps: int = 30
     lock_camera: bool = True
     detection_scale: float = 0.5
+    backend: str = "auto"
+    fourcc: Optional[str] = None
     roi: ROIConfig = field(default_factory=ROIConfig)
 
 
