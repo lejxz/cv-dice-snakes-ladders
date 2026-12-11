@@ -49,7 +49,7 @@ class RollResult:
 def verify_layout(
     centers: Sequence[Tuple[float, float]],
     face_shape: Tuple[int, int] = (120, 120),
-    inner_margin: float = 0.0,
+    inner_margin: float = 0.12,
 ) -> Tuple[Optional[int], np.ndarray, str]:
     """Map pip centers onto a 3x3 grid and verify against canonical die patterns."""
     grid = np.zeros((3, 3), dtype=np.uint8)
@@ -85,7 +85,7 @@ def verify_frame(
     use_blob: bool = True,
     use_cc: bool = True,
     use_grid_check: bool = True,
-    inner_margin: float = 0.0,
+    inner_margin: float = 0.12,
 ) -> FrameVerdict:
     """Verify a single frame's PipDetection via count agreement and 3x3 layout."""
     empty_grid = np.zeros((3, 3), dtype=np.uint8)

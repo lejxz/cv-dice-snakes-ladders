@@ -84,11 +84,11 @@ To reproduce the benchmark locally:
 
 | Configuration | Detected | Accepted | Rejected | Correct | Accepted Accuracy | Overall Accuracy | Missed Rate | Mean FPS |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Full Pipeline** | 197 / 200 | 123 | 77 | 121 | **98.37%** | 60.5% | 1.5% | **158.6** |
-| **No 3×3 Grid** | 197 / 200 | 174 | 26 | 171 | **98.28%** | 85.5% | 1.5% | 158.6 |
-| **Single-Frame** | 197 / 200 | 123 | 77 | 121 | 98.37% | 60.5% | 1.5% | 159.8 |
-| **Blob Only** | 197 / 200 | 123 | 77 | 121 | 98.37% | 60.5% | 1.5% | 158.5 |
-| **CC Only** | 197 / 200 | 123 | 77 | 121 | 98.37% | 60.5% | 1.5% | 158.5 |
+| **Full Pipeline** | 197 / 200 | 162 | 38 | 160 | **98.77%** | 80.0% | 1.5% | **188.7** |
+| **No 3×3 Grid** | 197 / 200 | 191 | 9 | 188 | **98.43%** | 94.0% | 1.5% | 188.7 |
+| **Single-Frame** | 197 / 200 | 162 | 38 | 160 | 98.77% | 80.0% | 1.5% | 190.5 |
+| **Blob Only** | 197 / 200 | 162 | 38 | 160 | 98.77% | 80.0% | 1.5% | 188.7 |
+| **CC Only** | 197 / 200 | 162 | 38 | 160 | 98.77% | 80.0% | 1.5% | 188.7 |
 
 Generated outputs in [`reports/`](reports/):
 * [`reports/ablation_table.csv`](reports/ablation_table.csv)
