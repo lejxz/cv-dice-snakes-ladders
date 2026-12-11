@@ -23,16 +23,13 @@ class DieDetection:
 
 
 def _order_box_points(pts: np.ndarray) -> np.ndarray:
-    """Order 4 box corners consistently as [top-left, top-right, bottom-right, bottom-left]."""
+    """Order 4 box corners clockwise starting from top-left: [TL, TR, BR, BL]."""
     pts = np.asarray(pts, dtype=np.float32)
-    s = pts.sum(axis=1)
-    diff = np.diff(pts, axis=1).ravel()
-    ordered = np.zeros((4, 2), dtype=np.float32)
-    ordered[0] = pts[np.argmin(s)]     # top-left
-    ordered[2] = pts[np.argmax(s)]     # bottom-right
-    ordered[1] = pts[np.argmin(diff)]  # top-right
-    ordered[3] = pts[np.argmax(diff)]  # bottom-left
-    return ordered
+    center = pts.mean(axis=0)
+    angles = np.arctan2(pts[:, 1] - center[1], pts[:, 0] - center[0])
+    cw = pts[np.argsort(angles)]  # Clockwise in image coords (y-down)
+    tl_idx = int(np.argmin(cw.sum(axis=1)))
+    return np.roll(cw, -tl_idx, axis=0)
 
 
 def crop_upright_face(
