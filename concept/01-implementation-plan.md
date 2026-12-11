@@ -11,13 +11,13 @@ This document separates the implementation of the system into **8 sequential, te
 ```mermaid
 flowchart TD
     A["Step 1: Video Acquisition & Calibration<br/>(1080p/720p @ ~30 FPS, Locked Camera, ROI)"] --> B["Step 2: Frame Preprocessing<br/>(Grayscale, Gaussian Blur, Dual-Res Copy)"]
-    B --> C["Step 3: Classical Die Detection<br/>(Otsu/Adaptive Threshold, Morphology, Rotated Rect)"]
+    B --> C["Step 3: Classical Die Detection<br/>(Adaptive Threshold, Morphology, Rotated Rect)"]
     C --> D["Step 4: Roll Event Detection (FSM)"]
     D -->|Settled Frame| E["Step 5: Pip Recognition & Dual-Counting<br/>(Upright Crop, Blob Detection + Connected Components)"]
     E --> F["Step 6: Self-Verification & Majority Voting<br/>(3×3 Pip Grid Matching + Multi-Frame Vote + Confidence)"]
     F -->|Verified Value 1–6| G["Step 7: Snakes & Ladders Game & UI<br/>(PyGame Board + OpenCV Annotated Feed + Override)"]
     F -->|Uncertain Read| H["Reject & Prompt Re-Roll"]
-    G --> I["Step 8: Evaluation & Ablation Suite<br/>(≥100 Rolls, Confusion Matrix, Rejection Curve, FPS)"]
+    G --> I["Step 8: Evaluation & Ablation Suite<br/>(≥100 Rolls, Confusion Matrix, Ablation, Failure Gallery, FPS)"]
 ```
 
 ---
@@ -55,7 +55,7 @@ Prepare each incoming frame for fast coarse die localization while preserving cr
 2. **Dual-Stream Generation (`preprocess_frame`):**
    - **Detection Stream (`detection_gray`):** Downscale by `scale = 0.5` (e.g., $960 \times 540$ from $1920 \times 1080$) and apply a $5 \times 5$ Gaussian blur ($\sigma = 1.2$) to suppress sensor grain.
    - **Recognition Stream (`recognition_gray`):** Keep the full-resolution grayscale ROI with a light $3 \times 3$ Gaussian blur ($\sigma = 0.8$) so individual pips retain sharp edges.
-   - Provide coordinate helpers (`to_roi_coords`, `to_full_coords`, `scale_rect_to_roi`) using `scale`.
+   - Provide coordinate helper (`scale_rect_to_roi`) using `scale`.
 
 ### Deliverable Criterion
 - Unit benchmark confirms `preprocess_frame()` runs in $< 2\text{ ms}$ per frame and maps coordinates accurately between downscaled and full-resolution frames.
@@ -69,7 +69,7 @@ Segment the white die against the dark matte background, reject non-die distract
 
 ### Key Tasks
 1. **Brightness Segmentation (`src/vision/die_detector.py`):**
-   - Apply Otsu's global thresholding (`cv2.THRESH_BINARY | cv2.THRESH_OTSU`) or local Gaussian adaptive thresholding (`cv2.adaptiveThreshold`) on the downscaled grayscale image to isolate the bright die body.
+   - Apply local Gaussian adaptive thresholding (`cv2.adaptiveThreshold`) on the downscaled grayscale image to isolate the bright die body.
 2. **Morphological Mask Cleaning:**
    - Apply **Morphological Closing** ($5 \times 5$ elliptical structuring element) to bridge dark pips near the edges of the die face so the die forms a single solid contour.
    - Apply **Morphological Opening** ($3 \times 3$ structuring element) to eliminate small specular dust or lint specks on the dark surface.
@@ -236,9 +236,8 @@ Quantitatively evaluate the system against all project targets across $\ge 100$ 
      - Confidence threshold $\tau_{\text{conf}} \in [0.0, 1.0]$
 3. **Metrics & Plots Generator (`src/evaluation/plots.py`):**
    - **Pip Read Accuracy & Rejection Rate:** Accuracy on accepted rolls vs. fraction of rolls rejected as uncertain ($\text{target} \ge 95\%$ accuracy).
-   - **Accuracy–Rejection Curve:** Plot accuracy as a function of rejection rate by sweeping $\tau_{\text{conf}}$ and verification gates.
-   - **Confusion Matrix:** $6 \times 6$ confusion matrix (+ `Rejected` column) across all ground-truth faces.
-   - **Ablation Comparison Table:**
+   - **Confusion Matrix:** $6 \times 7$ confusion matrix (+ `Rejected` column) across all ground-truth faces.
+   - **Ablation Comparison Table & Chart:**
      1. Full Pipeline (Blob + CC + $3 \times 3$ Grid + Majority Vote)
      2. Without $3 \times 3$ Pip Layout Check
      3. Without Majority Voting (Single-Frame Read)
@@ -248,4 +247,4 @@ Quantitatively evaluate the system against all project targets across $\ge 100$ 
    - **Failure Mode Gallery:** Automatically export annotated crops of any misclassified or rejected frames categorized by root cause (glare, motion blur, shadow border, severe tilt).
 
 ### Deliverable Criterion
-- Running `python -m src.evaluation.benchmark` reproduces all evaluation tables, confusion matrices, accuracy-rejection curves, and FPS benchmarks in `reports/`.
+- Running `python -m src.evaluation.benchmark` reproduces the ablation table, confusion matrix, ablation comparison chart, and failure gallery in `reports/`.

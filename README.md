@@ -17,7 +17,7 @@ Instead of trusting raw single-frame pip counts, the pipeline combines a **tempo
   2. Canonical $3 \times 3$ grid template verification (rejects glare spots, partial occlusions, and cell collisions).
   3. Multi-frame majority voting (`RollVoter`) with a confidence gate (`min_confidence=0.70`), emitting `UNCERTAIN` instead of committing an error.
 * **Unified Snakes & Ladders App ([`src/game/board.py`](src/game/board.py), [`src/ui/app.py`](src/ui/app.py)):** Split-screen PyGame board (1–4 players) + annotated live camera HUD with manual keyboard overrides.
-* **Evaluation & Ablation Suite ([`src/evaluation/benchmark.py`](src/evaluation/benchmark.py)):** Automated 200-roll benchmark, 5-way ablation study, accuracy-rejection sweep, confusion matrix, and failure gallery generation.
+* **Evaluation & Ablation Suite ([`src/evaluation/benchmark.py`](src/evaluation/benchmark.py)):** Automated 200-roll benchmark, 5-way ablation study, confusion matrix, and failure gallery generation.
 
 ---
 
@@ -93,7 +93,6 @@ To reproduce the benchmark locally:
 Generated outputs in [`reports/`](reports/):
 * [`reports/ablation_table.csv`](reports/ablation_table.csv)
 * [`reports/ablation_comparison.png`](reports/ablation_comparison.png)
-* [`reports/accuracy_rejection_curve.png`](reports/accuracy_rejection_curve.png)
 * [`reports/confusion_matrix.png`](reports/confusion_matrix.png)
 * [`reports/failure_gallery.png`](reports/failure_gallery.png)
 
@@ -107,7 +106,7 @@ Generated outputs in [`reports/`](reports/):
 ├── data/
 │   ├── ground_truth.csv     # 200 labeled roll timestamps & ground-truth values
 │   └── recordings/          # Raw .mp4 clips (hosted in GitHub Releases)
-├── docs/                    # Introduction & references
+├── docs/                    # Introduction, RRL, and full paper
 ├── reports/                 # Evaluation CSV and plots
 ├── src/
 │   ├── acquisition/         # VideoStream, VideoRecorder, GroundTruthLogger, calibration CLI
@@ -115,5 +114,4 @@ Generated outputs in [`reports/`](reports/):
 │   ├── game/                # SnakesAndLaddersGame board engine
 │   ├── ui/                  # Unified PyGame + OpenCV HUD application
 │   └── vision/              # Preprocessing, die detector, roll tracker, pip detector, verifier
-└── tests/                   # Step-by-step unit & integration tests
 ```

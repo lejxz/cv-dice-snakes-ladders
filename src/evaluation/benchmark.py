@@ -20,7 +20,6 @@ from src.acquisition.recorder import GroundTruthLogger
 from src.config import DEFAULT_CALIBRATION_PATH, AppConfig, ROIConfig, load_config
 from src.evaluation.plots import (
     save_ablation_chart,
-    save_accuracy_rejection_curve,
     save_confusion_matrix,
     save_failure_gallery,
 )
@@ -351,21 +350,8 @@ def run_ablation_suite(
         EvalConfig(name="CC Only", use_blob_detector=False, settle_frames=settle_frames, window_size=window_size),
     ]
 
-    taus = (0.0, 0.25, 0.50, 0.60, 0.70, 0.80, 0.90, 1.0)
-    sweep_configs = [
-        EvalConfig(
-            name=f"tau={tau:.2f}",
-            min_confidence=tau,
-            settle_frames=settle_frames,
-            window_size=window_size,
-        )
-        for tau in taus
-    ]
-
     ablation_preds: List[List[RollPrediction]] = [[] for _ in configs]
     ablation_times: List[List[float]] = [[] for _ in configs]
-    sweep_preds: List[List[RollPrediction]] = [[] for _ in sweep_configs]
-    sweep_times: List[List[float]] = [[] for _ in sweep_configs]
 
     for video_name, rows in sorted(gt_by_video.items()):
         detections, det_times_ms = _extract_video_detections(recordings_dir / video_name, app_cfg)
@@ -373,10 +359,6 @@ def run_ablation_suite(
             preds, times = _evaluate_detections(video_name, detections, det_times_ms, rows, eval_cfg)
             ablation_preds[i].extend(preds)
             ablation_times[i].extend(times)
-        for i, sweep_cfg in enumerate(sweep_configs):
-            preds, times = _evaluate_detections(video_name, detections, det_times_ms, rows, sweep_cfg)
-            sweep_preds[i].extend(preds)
-            sweep_times[i].extend(times)
 
     summaries = [
         asdict(summarize_predictions(eval_cfg.name, ablation_preds[i], ablation_times[i]))
@@ -387,21 +369,7 @@ def run_ablation_suite(
     ablation_df = pd.DataFrame(summaries)
     ablation_df.to_csv(reports_dir / "ablation_table.csv", index=False)
 
-    # Confidence threshold sweep for Accuracy-Rejection curve
-    curve_rows = []
-    for i, tau in enumerate(taus):
-        s = summarize_predictions(sweep_configs[i].name, sweep_preds[i], sweep_times[i])
-        curve_rows.append(
-            {
-                "min_confidence": tau,
-                "accepted_accuracy": s.accepted_accuracy,
-                "rejection_rate": s.rejection_rate,
-            }
-        )
-    curve_df = pd.DataFrame(curve_rows)
-
     save_confusion_matrix(full_predictions, reports_dir / "confusion_matrix.png")
-    save_accuracy_rejection_curve(curve_df, reports_dir / "accuracy_rejection_curve.png")
     save_ablation_chart(ablation_df, reports_dir / "ablation_comparison.png")
     save_failure_gallery(full_predictions, reports_dir / "failure_gallery.png")
 

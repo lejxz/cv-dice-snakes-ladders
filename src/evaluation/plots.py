@@ -55,36 +55,6 @@ def save_confusion_matrix(
     return output_path
 
 
-def save_accuracy_rejection_curve(curve_df: pd.DataFrame, output_path: Path) -> Path:
-    """Save Accuracy vs. Rejection Rate curve across confidence thresholds."""
-    fig, ax = plt.subplots(figsize=(7.0, 4.8))
-    if not curve_df.empty:
-        rej_pct = curve_df["rejection_rate"] * 100.0
-        acc_pct = curve_df["accepted_accuracy"] * 100.0
-        ax.plot(rej_pct, acc_pct, marker="o", linewidth=2, color="#1f77b4")
-        for _, row in curve_df.iterrows():
-            ax.annotate(
-                f"{row['min_confidence']:.2f}",
-                (row["rejection_rate"] * 100.0, row["accepted_accuracy"] * 100.0),
-                textcoords="offset points",
-                xytext=(5, 4),
-                fontsize=8,
-            )
-
-    ax.set_xlabel("Rejection Rate (%)")
-    ax.set_ylabel("Accepted Roll Accuracy (%)")
-    ax.set_title("Accuracy–Rejection Trade-Off Curve")
-    ax.set_xlim(-2, 102)
-    ax.set_ylim(0, 105)
-    ax.grid(True, linestyle="--", alpha=0.4)
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.tight_layout()
-    fig.savefig(output_path, dpi=150)
-    plt.close(fig)
-    return output_path
-
-
 def save_ablation_chart(ablation_df: pd.DataFrame, output_path: Path) -> Path:
     """Save grouped bar chart comparing Accepted Accuracy and Rejection Rate."""
     fig, ax = plt.subplots(figsize=(9.0, 5.0))

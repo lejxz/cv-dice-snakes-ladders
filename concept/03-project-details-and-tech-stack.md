@@ -93,7 +93,7 @@ cv-dice-snakes-ladders/
 │   │   └── recorder.py                        # Utility to record roll clips for evaluation
 │   ├── vision/
 │   │   ├── preprocessing.py                   # Grayscale, Gaussian blur, dual-resolution scaling
-│   │   ├── die_detector.py                    # Otsu/adaptive threshold, morphology, rotated rect crop
+│   │   ├── die_detector.py                    # Adaptive threshold, morphology, rotated rect crop
 │   │   ├── roll_tracker.py                    # Roll event FSM (moving -> settling -> settled)
 │   │   ├── pip_detector.py                    # SimpleBlobDetector + Connected Components
 │   │   └── verifier.py                        # 3x3 pip grid check + multi-frame majority voting
@@ -103,11 +103,11 @@ cv-dice-snakes-ladders/
 │   │   └── app.py                             # Unified OpenCV + PyGame window & manual overrides
 │   └── evaluation/
 │       ├── benchmark.py                       # Batch evaluation & ablation runner (>=100 rolls)
-│       └── plots.py                           # Confusion matrix & accuracy-rejection curve generator
+│       └── plots.py                           # Confusion matrix, ablation comparison & failure gallery generator
 ├── data/
 │   ├── recordings/                            # Recorded roll videos (.mp4)
 │   └── ground_truth.csv                       # Hand-recorded true values for evaluation
-├── tests/                                     # Unit tests for vision verification and game rules
+├── docs/                                      # Introduction, RRL, and full paper
 ├── reports/                                   # Generated metrics, plots, and error analysis images
 ├── requirements.txt
 └── README.md
