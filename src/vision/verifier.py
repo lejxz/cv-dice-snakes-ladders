@@ -129,7 +129,10 @@ def vote_roll(
     if total == 0:
         return RollResult(None, 0.0, False, 0, 0)
 
-    valid_values = [v.value for v in verdicts if v.value is not None]
+    valid_values: List[int] = []
+    for v in verdicts:
+        if v.value is not None:
+            valid_values.append(v.value)
     if not valid_values:
         return RollResult(None, 0.0, False, total, 0)
 

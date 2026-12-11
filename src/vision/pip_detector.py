@@ -105,7 +105,11 @@ def detect_pips_blob(
 
     detector = cv2.SimpleBlobDetector_create(params)
     keypoints = detector.detect(pip_mask)
-    return [(float(kp.pt[0]), float(kp.pt[1])) for kp in keypoints]
+
+    centers: List[Tuple[float, float]] = []
+    for kp in keypoints:
+        centers.append((float(kp.pt[0]), float(kp.pt[1])))
+    return centers
 
 
 def detect_pips_cc(

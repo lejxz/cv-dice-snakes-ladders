@@ -23,15 +23,6 @@ class PreprocessedFrame:
     scale: float                  # Downscale factor (e.g. 0.5)
     processing_time_ms: float
 
-    def to_roi_coords(self, x_det: float, y_det: float) -> Tuple[float, float]:
-        """Convert (x, y) from downscaled detection_gray to full-res ROI coordinates."""
-        return (x_det / self.scale, y_det / self.scale)
-
-    def to_full_coords(self, x_det: float, y_det: float) -> Tuple[float, float]:
-        """Convert (x, y) from downscaled detection_gray to full camera frame coordinates."""
-        rx, ry = self.to_roi_coords(x_det, y_det)
-        return (rx + self.roi.x, ry + self.roi.y)
-
     def scale_rect_to_roi(
         self, rect: Tuple[Tuple[float, float], Tuple[float, float], float]
     ) -> Tuple[Tuple[float, float], Tuple[float, float], float]:
@@ -51,15 +42,24 @@ def preprocess_frame(
 
     t0 = time.perf_counter()
     h, w = frame.shape[:2]
-    active_roi = roi.clamp(w, h) if roi is not None else ROIConfig(0, 0, w, h)
+    if roi is not None:
+        active_roi = roi.clamp(w, h)
+    else:
+        active_roi = ROIConfig(0, 0, w, h)
     roi_bgr = active_roi.crop(frame)
 
-    gray = roi_bgr if roi_bgr.ndim == 2 else cv2.cvtColor(roi_bgr, cv2.COLOR_BGR2GRAY)
+    if roi_bgr.ndim == 2:
+        gray = roi_bgr
+    else:
+        gray = cv2.cvtColor(roi_bgr, cv2.COLOR_BGR2GRAY)
     recognition_gray = cv2.GaussianBlur(gray, (3, 3), 0.8)
 
     det_w = max(1, int(round(gray.shape[1] * scale)))
     det_h = max(1, int(round(gray.shape[0] * scale)))
-    resized = cv2.resize(gray, (det_w, det_h), interpolation=cv2.INTER_AREA) if scale < 1.0 else gray
+    if scale < 1.0:
+        resized = cv2.resize(gray, (det_w, det_h), interpolation=cv2.INTER_AREA)
+    else:
+        resized = gray
     detection_gray = cv2.GaussianBlur(resized, (5, 5), 1.2)
 
     elapsed_ms = (time.perf_counter() - t0) * 1000.0

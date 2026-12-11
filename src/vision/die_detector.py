@@ -66,7 +66,6 @@ def detect_die(
     max_area_roi: float = 40000.0,
     min_aspect_ratio: float = 0.75,
     min_rectangularity: float = 0.78,
-    use_adaptive: bool = True,
     face_size: int = 120,
     margin_ratio: float = 0.08,
 ) -> Optional[DieDetection]:
@@ -76,12 +75,9 @@ def detect_die(
     """
     det = prep.detection_gray
 
-    if use_adaptive:
-        mask = cv2.adaptiveThreshold(
-            det, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 51, -15
-        )
-    else:
-        _, mask = cv2.threshold(det, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
+    mask = cv2.adaptiveThreshold(
+        det, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 51, -15
+    )
 
     # Close dark pips near die edges, then open to remove small surface dust specks
     close_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
