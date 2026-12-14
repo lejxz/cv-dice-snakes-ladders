@@ -129,7 +129,87 @@ Step 6: verify_frame() + RollVoter.add()   [src/vision/verifier.py]
 2. **Layer 2 — Canonical `3x3` Grid Layout (`verify_layout`):**
    * Maps each pip center into an inset `3x3` grid (`inner_margin=0.12`). The 12% margin ensures pips near corners/edges map cleanly into their intended cell rather than clipping outside.
    * Rejects if two detections land in the same cell (`CELL_COLLISION`) or if the occupied cell set doesn't match `CANONICAL_PATTERNS` across all 90° rotations (`INVALID_LAYOUT`—e.g., 2 real pips + 1 glare spot forming an impossible L-shape).
-3. **Layer 3 — Multi-Frame Majority Voting (`RollVoter` / `vote_roll`):**
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+
+---- 
+1. **Layer 3 — Multi-Frame Majority Voting (`RollVoter` / `vote_roll`):**
    * Collects `window_size=12` `FrameVerdict`s while `SETTLED`.
    * Computes `confidence = top_count / 12` (**invalid/rejected frames stay in the denominator**, so noisy windows naturally drop confidence).
    * Accepts only if there is no tie and `confidence >= 0.70` (at least 9/12 frames agree); otherwise emits `accepted=False` (`UNCERTAIN`) so the game prompts a re-roll instead of corrupting the board state.
