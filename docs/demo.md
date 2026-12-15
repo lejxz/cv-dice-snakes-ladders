@@ -33,12 +33,13 @@ Run from the repository root using the virtual environment Python:
 
 ```mermaid
 flowchart TD
-    subgraph S1["Step 1: Video Input & ROI"]
-        A1["Camera / Video Stream"] --> A2["Crop to Play-Area ROI"]
+    subgraph S1["Step 1: Video Input & Calibration"]
+        A1["Camera / Video Stream"] --> A2["Load Calibrated ROI"]
     end
 
     subgraph S2["Step 2: Dual-Resolution Preprocessing"]
-        B1["Convert to Grayscale"] --> B2["Full-Res + Light Blur (Pip Stream)"]
+        B0["Crop to Play-Area ROI"] --> B1["Convert to Grayscale"]
+        B1 --> B2["Full-Res + Light Blur (Pip Stream)"]
         B1 --> B3["Downscale + Stronger Blur (Die Stream)"]
     end
 
@@ -64,7 +65,7 @@ flowchart TD
         F2 --> F3["Multi-Frame Majority Vote"]
     end
 
-    A2 --> B1
+    A2 --> B0
     B3 --> C1
     B2 --> C5
     C5 --> D1
@@ -81,8 +82,8 @@ flowchart TD
 
 | Step | Where in Code | What It Does (Plain-English Summary) |
 | :--- | :--- | :--- |
-| **Step 1: Input & ROI** *(non-CV)* | `src/acquisition/camera.py` (`VideoStream`), `src/config.py` (`ROIConfig`) | Reads video frames and crops them to the calibrated play area so background clutter is ignored. |
-| **Step 2: Dual-Res Preprocessing** | `src/vision/preprocessing.py` (`preprocess_frame`) | Converts the ROI to grayscale and builds two views: a downscaled blurred image for fast die localization, and a full-resolution lightly blurred image to keep small pips sharp. |
+| **Step 1: Input & Calibration** *(non-CV)* | `src/acquisition/camera.py` (`VideoStream`), `src/config.py` (`ROIConfig`) | Reads video frames and provides the calibrated play-area ROI coordinates. |
+| **Step 2: Dual-Res Preprocessing** | `src/vision/preprocessing.py` (`preprocess_frame`) | Crops the frame to the ROI, converts to grayscale, and builds two views: a downscaled blurred image for fast die localization, and a full-resolution lightly blurred image to keep small pips sharp. |
 | **Step 3: Die Detection & Warp** | `src/vision/die_detector.py` (`detect_die`, `crop_upright_face`) | Isolates the white die from the dark surface with adaptive thresholding, cleans edges/noise with morphology, filters contours by size and square-like shape (requiring a single die), and perspective-warps the rotated die into an upright square patch. |
 | **Step 4: Motion Gate** *(non-CV)* | `src/vision/roll_tracker.py` (`RollTracker.update`) | Tracks the die center across frames and waits until it stops moving (`SETTLED`) before reading pips, then latches (`DONE`) so a resting die is not counted twice. |
 | **Step 5: Pip Segmentation & Counting** | `src/vision/pip_detector.py` (`segment_pips`, `detect_pips`) | Separates dark pips using Otsu thresholding, cleans noise and clears border artifacts, then counts pips independently with Blob Detection and Connected Components. |
