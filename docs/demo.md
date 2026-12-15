@@ -12,12 +12,7 @@ Run from the repository root using the virtual environment Python:
   ```powershell
   .\venv\Scripts\python.exe -m src.ui.app --players 2 --source data/recordings/roll_20261208_134625.mp4
   ```
-* **Re-calibrate ROI** (if camera angle shifts):
-  ```powershell
-  .\venv\Scripts\python.exe -m src.acquisition.calibrate --source http://192.168.1.4:4747/video
-  ```
-  *Drag green ROI rectangle -> `S` to save -> `Q` to quit.*
-
+  
 ### On-Screen Visuals & Controls
 * **Top-right inset** with `3×3` grid overlay: shows the perspective-warped upright die face.
 * **Color-coded die bounding box** (`_box_color` in `src/ui/app.py`):
