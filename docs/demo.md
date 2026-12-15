@@ -78,7 +78,7 @@ flowchart TD
 
 ---
 
-## 3. Selective Defense Reference (What & Where in Code)
+## 3. Reference Table (What & Where in Code)
 
 | Step | Where in Code | What It Does (Plain-English Summary) |
 | :--- | :--- | :--- |
