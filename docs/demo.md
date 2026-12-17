@@ -6,6 +6,8 @@ Run from the repository root using the virtual environment Python:
 
 * **Live Demo** (reads `config/calibration.json`):
   ```powershell
+  python -m src.ui.app --source http://192.168.1.4:4747/video
+  
   .\venv\Scripts\python.exe -m src.ui.app --players 2
   ```
 * **Backup Demo** (if Wi-Fi/DroidCam drops, play back a recorded `.mp4` clip):
